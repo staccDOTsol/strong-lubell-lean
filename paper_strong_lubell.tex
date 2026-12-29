@@ -1,0 +1,340 @@
+\documentclass{article}
+\usepackage[journal=JEMS,lang=american]{ems-journal-jems}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\emergencystretch=3em
+
+\begin{document}
+
+\title{Resolution of the strong Lubell conjecture for families avoiding a chain and an incomparable set, with a standalone Lean 4 proof}
+\titlemark{Sharp Lubell bound for $(A\subsetneq B)\parallel C$}
+
+\emsauthor{1}{
+	\givenname{Bryce}
+	\surname{Weiner}
+	\mrid{}
+	\zblid{}
+	\orcid{}}{B.~Weiner}
+\emsauthor{2}{
+	\givenname{Jarett}
+	\surname{Dunn}
+	\mrid{}
+	\zblid{}
+	\orcid{}}{J.~Dunn}
+
+\Emsaffil{1}{
+	\pretext{}
+	\department{}
+	\organisation{Information Physics Institute}
+	\rorid{05y04vm71}
+	\address{}
+	\zip{}
+	\city{Gosport}
+	\country{UK}
+	\posttext{}
+	\affemail{}}
+
+\Emsaffil{2}{
+	\pretext{Independent researcher (\texttt{@staccoverflow})}
+	\department{}
+	\organisation{}
+	\rorid{}
+	\address{}
+	\zip{}
+	\city{}
+	\country{}
+	\posttext{}
+	\affemail{}}
+
+\classification[06A07, 05C65, 68V15]{05D05}
+\keywords{Lubell function, LYM inequality, forbidden subposet, Boolean lattice, weak order, formal verification, Lean 4}
+
+\begin{abstract}
+Let n be an integer with n at least 4, and call a family of nonempty proper subsets of an n-element ground set legal if it contains no three sets A, B, and C such that A is a proper subset of B while C is incomparable with both A and B. The Lubell function weights each set of size k by the reciprocal of the binomial coefficient n choose k. Si (December 2026, arXiv:2612.37543v1) proved an upper bound of 1 plus 1/(n+2) and deduced the exact k-color induced poset Ramsey number k+2, while leaving open the strong conjecture asserting that the true maximum is exactly 1 plus 1/(n choose 2), reducing the excess over 1 from order 1/n to order 1/n squared. We resolve this open conjecture completely for every n at least 4 via an elementary weak-order decomposition, the interval LYM inequality, three explicit binomial estimates, and a disjoint backward charging argument for singleton middle blocks. The entire upper bound, exact attainment by a family of size n+1, and deduction of the earlier weak bound are formally verified in 2,166 lines of standalone Lean 4 (version 4.37.1) with zero Mathlib dependencies, zero sorry tokens, and only the three standard axioms (propext, Classical.choice, and Quot.sound). We also establish uniqueness of the extremal families up to ground-set permutation and complementation, and cross-check every binomial lemma, extremal construction, and exact rational dynamic program for n from 4 to 20.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+For an integer $n \ge 4$, write $[n] = \{0, 1, \dots, n-1\}$ and let $2^{[n]}$ denote its power set ordered by inclusion. Two subsets $X, Y \subseteq [n]$ are \emph{incomparable}, written $X \parallel Y$, if neither $X \subseteq Y$ nor $Y \subseteq X$. Following Si~\cite{si2026}, a family $\mathcal{F} \subseteq 2^{[n]}$ is called \emph{legal} if $\varnothing, [n] \notin \mathcal{F}$ and $\mathcal{F}$ contains no three subsets $A, B, C \in \mathcal{F}$ satisfying
+\begin{equation}\label{eq:triple}
+	A \subsetneq B, \qquad A \parallel C, \qquad B \parallel C.
+\end{equation}
+We denote this forbidden three-element induced subposet by $(A \subsetneq B) \parallel C$. The \emph{Lubell function}~\cite{lubell1966} of a family $\mathcal{F} \subseteq 2^{[n]}$ is
+\begin{equation}\label{eq:lubell}
+	\lambda_n(\mathcal{F}) = \sum_{X \in \mathcal{F}} \frac{1}{\binom{n}{|X|}}.
+\end{equation}
+By the classical LYM inequality~\cite{yamamoto1954,meshalkin1963,bollobas1965,lubell1966}, every antichain (forbidding $\mathcal{C}_2$) satisfies $\lambda_n(\mathcal{F}) \le 1$, with equality precisely for a full uniform layer~\cite{bey2005}.
+
+Si~\cite{si2026} (arXiv:2612.37543v1, December 22, 2026) proved the \emph{Weak conjecture} $\lambda_n(\mathcal{F}) \le 1 + \frac{1}{n+2}$ for all $n \ge 4$, from which the exact $k$-color induced poset Ramsey number $R_k((A\subsetneq B)\parallel C) = k + 2$ follows in the sense of Axenovich and Walzer~\cite{axenovich2017}. However, the \emph{Strong conjecture} (Conjecture 1.5 of~\cite{si2026}, formalized as an open research statement in pull request 12705 of the Formal Conjectures repository~\cite{fc12705}) remained open:
+\[
+	\max_{\text{legal }\mathcal{F}\subsetneq 2^{[n]}} \lambda_n(\mathcal{F}) = 1 + \binom{n}{2}^{-1} \qquad (n \ge 4).
+\]
+This improves the excess over $1$ from $\Theta(n^{-1})$ to $\Theta(n^{-2})$, a factor of $\frac{n(n-1)}{2(n+2)} \sim n/2$ sharper than~\cite{si2026} (and equal to $7/6$ at $n = 4$).
+
+\begin{theorem}[Main theorem; Lean 4 \code{StrongLubell.strong\_lubell\_exact}]\label{thm:main}
+For every integer $n \ge 4$ and every legal family $\mathcal{F} \subseteq 2^{[n]} \setminus \{\varnothing, [n]\}$,
+\begin{equation}\label{eq:strong-bound}
+	\lambda_n(\mathcal{F}) \le 1 + \binom{n}{2}^{-1}.
+\end{equation}
+Moreover, equality is attained for every $n \ge 4$ by the explicit legal family of size $n+1$,
+\begin{equation}\label{eq:extremal}
+	\mathcal{F}_n^* = \bigl\{\{0\}, \{1\}, \{0, 1\}\bigr\} \cup \bigl\{[n] \setminus \{j\} : 2 \le j < n\bigr\}.
+\end{equation}
+\end{theorem}
+
+In cleared-denominator form over $\mathbb{N}$ (avoiding rounding entirely), inequality~\eqref{eq:strong-bound} reads
+\[
+	\binom{n}{2} \sum_{X \in \mathcal{F}} |X|!\,(n - |X|)! \le \left(\binom{n}{2} + 1\right) n!,
+\]
+which divides cleanly by $\binom{n}{2} n! > 0$ using $\binom{n}{k} k!(n-k)! = n!$. Because $\binom{n}{2} \ge n + 2$ for every $n \ge 4$ (as $n^2 - 3n - 4 = (n-4)(n+1) \ge 0$), Theorem~\ref{thm:main} immediately recovers the weak bound of~\cite{si2026} as a short corollary (\code{weak\_lubell\_of\_strong}).
+
+\begin{theorem}[Uniqueness of extremizers, prose proof]\label{thm:unique}
+For every $n \ge 4$, a legal family $\mathcal{F} \subseteq 2^{[n]} \setminus \{\varnothing, [n]\}$ achieves $\lambda_n(\mathcal{F}) = 1 + \binom{n}{2}^{-1}$ if and only if $\mathcal{F}$ is isomorphic (via a permutation of $[n]$) to $\mathcal{F}_n^*$ or to its Boolean complement $\overline{\mathcal{F}_n^*} = \{[n] \setminus X : X \in \mathcal{F}_n^*\}$. For $n = 4$, these two families are isomorphic to each other; for $n \ge 5$, they are distinct isomorphism types.
+\end{theorem}
+
+The key conceptual simplification compared with the layer-by-layer induction of~\cite{si2026} is that forbidding $(A \subsetneq B) \parallel C$ forces the incomparability relation to be transitive, decomposing every legal family into a strictly ordered chain of nonempty antichains $\mathcal{A}_1 < \mathcal{A}_2 < \dots < \mathcal{A}_r$ sitting inside disjoint Boolean intervals $[I_j, U_j]$ with $U_j \subseteq I_{j+1}$. Each multi-set block easily pays its own Lubell mass (and even absorbs a $\binom{n}{2}^{-1}$ charge from a successor singleton) purely from the interval length $b_j - a_j$, while consecutive singletons leave a rank gap of at least $1/n \ge \binom{n}{2}^{-1}$.
+
+\section{Weak-order decomposition and interval LYM}\label{sec:decomp}
+
+\begin{lemma}[Weak-order decomposition; \code{decompose\_legal}]\label{lem:decomp}
+Let $\mathcal{F} \subseteq 2^{[n]} \setminus \{\varnothing, [n]\}$ be legal. Then $\mathcal{F}$ partitions into a finite sequence of nonempty antichains $\mathcal{A}_1, \dots, \mathcal{A}_r$ ($r \ge 0$) such that whenever $1 \le i < j \le r$, $X \in \mathcal{A}_i$, and $Y \in \mathcal{A}_j$, we have $X \subsetneq Y$.
+\end{lemma}
+
+\begin{proof}
+Define $X \sim Y$ if $X = Y$ or $X \parallel Y$. If $X \parallel Y$, $Y \parallel Z$, and $X \ne Z$, then $X$ and $Z$ cannot be comparable: if $X \subsetneq Z$, then $(X \subsetneq Z) \parallel Y$ is a forbidden triple, and symmetrically if $Z \subsetneq X$. Hence $\sim$ is an equivalence relation whose classes are nonempty antichains. For distinct classes $\mathcal{A}, \mathcal{B}$, picking $x \in \mathcal{A}$ and $y \in \mathcal{B}$ with (say) $x \subsetneq y$ forces $x' \subsetneq y'$ for all $x' \in \mathcal{A}$ and $y' \in \mathcal{B}$ (by repeating the forbidden-triple elimination once for $x'$ against $x \subsetneq y$ and once for $y'$ against $x' \subsetneq y$). In the Lean 4 proof, this is implemented by direct insertion induction into an ordered list of nonempty antichains.
+\end{proof}
+
+For each nonempty block $\mathcal{A}_j$, define its intersection $I_j = \bigcap_{X \in \mathcal{A}_j} X$ and union $U_j = \bigcup_{X \in \mathcal{A}_j} X$, and put $a_j = |I_j|$, $b_j = |U_j|$, and $s_j = b_j - a_j$. Three immediate structural properties hold:
+\begin{enumerate}
+	\item \emph{Monotonicity:} for $1 \le j < r$, every $x \in U_j$ lies in some $X \in \mathcal{A}_j$, hence in every $Y \in \mathcal{A}_{j+1}$, hence in $I_{j+1}$; thus $U_j \subseteq I_{j+1}$ and $b_j \le a_{j+1}$.
+	\item \emph{Singleton vs.\ multi-set blocks:} if $|\mathcal{A}_j| = 1$, then $\mathcal{A}_j = \{X\}$ and $a_j = b_j = |X|$. If $|\mathcal{A}_j| \ge 2$, then for every $X \in \mathcal{A}_j$ there exists $Y \in \mathcal{A}_j$ with $X \parallel Y$, which prevents $X = I_j$ and $X = U_j$; therefore $a_j + 1 \le |X| \le b_j - 1$, and in particular $s_j \ge 2$.
+	\item \emph{Middle singleton ranks:} if $r \ge 2$ and $2 \le j \le r - 1$ has $\mathcal{A}_j = \{X\}$, then picking $X_0 \in \mathcal{A}_1$ and $Z_r \in \mathcal{A}_r$ yields $X_0 \subsetneq X \subsetneq Z_r$. Since $1 \le |X_0|$ and $|Z_r| \le n - 1$, we have $2 \le |X| \le n - 2$, so $\binom{n}{|X|} \ge \binom{n}{2}$.
+\end{enumerate}
+
+\begin{lemma}[Interval LYM inequality; \code{lym\_nat}, \code{lym\_interval}]\label{lem:lym}
+Let $I \subseteq U \subseteq [n]$ with $|I| = a$, $|U| = b$, and $s = b - a$, and let $\mathcal{A}$ be an antichain of subsets satisfying $I \subseteq X \subseteq U$ for all $X \in \mathcal{A}$. Then
+\begin{equation}\label{eq:interval-lym}
+	\sum_{X \in \mathcal{A}} \frac{1}{\binom{s}{|X| - a}} \le 1.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Replacing each $X \in \mathcal{A}$ by $X \setminus I$ gives an antichain inside $U \setminus I$ of size $s$ preserving pairwise incomparability and shifting sizes by $-a$. For each $Y \subseteq U \setminus I$, at least $|Y|!(s - |Y|)!$ permutations of $U \setminus I$ have prefix of length $|Y|$ equal to $Y$. Because $\mathcal{A}$ is an antichain, these permutation sets are pairwise disjoint (if two prefixes of lengths $|Y_1| \le |Y_2|$ occurred in the same permutation, then $Y_1 \subseteq Y_2$). Summing yields $\sum_{X \in \mathcal{A}} (|X| - a)!(b - |X|)! \le s!$, which is~\eqref{eq:interval-lym}.
+\end{proof}
+
+\section{Three elementary binomial inequalities}\label{sec:binom}
+
+\begin{lemma}[Boundary bound; \code{boundary\_choose\_le}]\label{lem:b1}
+For all integers $1 \le k \le b \le n$, we have $n \binom{b}{k} \le b \binom{n}{k}$, with strict inequality whenever $k \ge 2$ and $b < n$.
+\end{lemma}
+
+\begin{proof}
+Induction on $n \ge b$. The base case $n = b$ is equality. For the step $m \to m + 1$ with $m \ge b \ge k \ge 1$, the identity $\binom{m+1}{k}(m + 1 - k) = \binom{m}{k}(m + 1)$ gives
+\[
+	(m + 1) m \binom{b}{k} \le b (m + 1) \binom{m}{k} = b \binom{m+1}{k}(m + 1 - k) \le b \binom{m+1}{k} m,
+\]
+and the last inequality is strict whenever $k \ge 2$. Dividing by $m > 0$ completes the induction.
+\end{proof}
+
+\begin{lemma}[Multi-set middle block bound; \code{middle\_multiset\_choose\_le}]\label{lem:b2}
+For all integers $a \ge 1$, $s \ge 2$, $a + s \le n - 1$, and $1 \le t \le s - 1$, we have the strict inequality
+\begin{equation}\label{eq:mid-strict}
+	n \binom{s}{t} < s \binom{n}{a + t}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+First take the base case $n = s + 2$ and $a = 1$. Using $\binom{s+2}{t+1}(t+1)(s-t+1) = (s+2)(s+1)\binom{s}{t}$, inequality~\eqref{eq:mid-strict} reduces to $(t+1)(s-t+1) < s(s+1)$. By AM-GM,
+\[
+	4(t+1)(s-t+1) \le (s+2)^2 = s^2 + 4s + 4 < 4s^2 + 4s = 4s(s+1),
+\]
+since $3s^2 \ge 12 > 4$ for all $s \ge 2$. Next, the step $(n, k) \mapsto (n + 1, k)$ for $1 \le k \le n$ preserves $n \binom{s}{t} < s \binom{n}{k}$ by the exact calculation of Lemma~\ref{lem:b1} (since $n + 1 - k \le n$). Increasing $n$ from $s + 2$ preserves $a = 1$, and applying the same right step to the complemented index $m - k$ (using binomial symmetry $\binom{m}{k} = \binom{m}{m-k}$ and $\binom{s}{t} = \binom{s}{s-t}$) increases both $n$ and $k$ by $1$, reaching every valid $(n, a)$ with $a \ge 1$ and $a + s \le n - 1$.
+\end{proof}
+
+\begin{lemma}[Charged multi-set block bound; \code{charged\_main\_le}]\label{lem:b3}
+For all integers $s \ge 2$ and $m \ge 4$, writing $n = s + m$, we have the strict inequality
+\begin{equation}\label{eq:charged-core}
+	n\left(\binom{n}{2} + \binom{m}{2}\right) < s \binom{m}{2} \binom{n}{2}.
+\end{equation}
+Moreover, if $a \ge 2$, $a + s \le n - 2$, and $1 \le t \le s - 1$, then $\binom{s}{t}\binom{m}{2} \le \binom{n}{a+t}$.
+\end{lemma}
+
+\begin{proof}
+Multiplying~\eqref{eq:charged-core} by $4$ and substituting $2\binom{n}{2} = n(n-1)$ and $2\binom{m}{2} = m(m-1)$ yields, after dividing by $n > 0$,
+\[
+	2n(n-1) + 2m(m-1) < s m (m-1)(n-1).
+\]
+Since $m - 1 < n - 1$ and $n = s + m$, the left side is strictly less than $(2s + 4m)(n - 1)$. Setting $u = s - 2 \ge 0$ and $v = m - 4 \ge 0$, we expand
+\begin{align*}
+	s m(m-1) &= (u+2)(v+4)(v+3) \\
+	         &= u v^2 + 7uv + 12u + 2v^2 + 14v + 24 > 2u + 4v + 20 = 2s + 4m.
+\end{align*}
+For the second assertion, Vandermonde's inequality gives $\binom{s}{t}\binom{m}{a} \le \binom{s+m}{t+a} = \binom{n}{a+t}$, and $2 \le a \le m - 2$ implies $\binom{m}{2} \le \binom{m}{a}$.
+\end{proof}
+
+\section{Disjoint charging proof of Theorems~\ref{thm:main} and~\ref{thm:unique}}\label{sec:proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Apply Lemma~\ref{lem:decomp} to partition $\mathcal{F} = \mathcal{A}_1 \sqcup \dots \sqcup \mathcal{A}_r$ into strictly ordered nonempty antichains with intervals $[I_j, U_j]$ and sizes $a_j = |I_j|$, $b_j = |U_j|$, $s_j = b_j - a_j$. If $r = 0$, then $\lambda_n(\mathcal{F}) = 0$. If $r = 1$, Lemma~\ref{lem:lym} on $[\varnothing, [n]]$ yields $\lambda_n(\mathcal{F}) \le 1 < 1 + \binom{n}{2}^{-1}$. Assume now that $r \ge 2$.
+
+\emph{Boundary blocks.} Every $X \in \mathcal{A}_1$ satisfies $1 \le |X| \le b_1 \le n$ and $X \subseteq U_1$. Combining Lemma~\ref{lem:b1} with Lemma~\ref{lem:lym} on $[\varnothing, U_1]$ yields
+\begin{equation}\label{eq:b1-block}
+	\lambda_n(\mathcal{A}_1) = \sum_{X \in \mathcal{A}_1} \frac{1}{\binom{n}{|X|}} \le \frac{b_1}{n} \sum_{X \in \mathcal{A}_1} \frac{1}{\binom{b_1}{|X|}} \le \frac{b_1}{n}.
+\end{equation}
+By taking complements $X \mapsto [n] \setminus X$ inside $[n] \setminus I_r$ (which preserves $\binom{n}{|X|}$ and incomparability, and has ground-set size $n - a_r$), we symmetrically obtain
+\begin{equation}\label{eq:br-block}
+	\lambda_n(\mathcal{A}_r) \le \frac{n - a_r}{n}.
+\end{equation}
+
+\emph{Middle blocks ($2 \le j \le r - 1$).} Since $b_1 \ge 1$ and $a_r \le n - 1$, every middle block satisfies $1 \le a_j \le b_j \le n - 1$.
+\begin{itemize}
+	\item If $\mathcal{A}_j$ is a \emph{multi-set} block ($|\mathcal{A}_j| \ge 2$), then $s_j \ge 2$ and $1 \le |X| - a_j \le s_j - 1$ for all $X \in \mathcal{A}_j$. Combining Lemma~\ref{lem:b2} with Lemma~\ref{lem:lym} on $[I_j, U_j]$ yields the strict bound
+	\begin{equation}\label{eq:mid-uncharged}
+		\lambda_n(\mathcal{A}_j) < \frac{s_j}{n} = \frac{b_j - a_j}{n}.
+	\end{equation}
+	\item If, moreover, $a_j \ge 2$ and $b_j \le n - 2$, set $m_j = n - s_j \ge 4$. Summing $\binom{m_j}{2}\binom{s_j}{|X|-a_j} \le \binom{n}{|X|}$ over $\mathcal{A}_j$ with Lemma~\ref{lem:lym} gives $\lambda_n(\mathcal{A}_j) \le \binom{m_j}{2}^{-1}$, so Lemma~\ref{lem:b3} yields the strict charged bound
+	\begin{equation}\label{eq:mid-charged}
+		\lambda_n(\mathcal{A}_j) + \binom{n}{2}^{-1} \le \binom{m_j}{2}^{-1} + \binom{n}{2}^{-1} < \frac{s_j}{n} = \frac{b_j - a_j}{n}.
+	\end{equation}
+	\item If $\mathcal{A}_j = \{X\}$ is a \emph{singleton} block, then $2 \le |X| \le n - 2$, so $\lambda_n(\mathcal{A}_j) = \binom{n}{|X|}^{-1} \le \binom{n}{2}^{-1}$.
+\end{itemize}
+
+\emph{Disjoint backward charging.} List the singleton middle blocks in order as $\mathcal{A}_{j_1}, \dots, \mathcal{A}_{j_q}$ ($2 \le j_1 < \dots < j_q \le r - 1$). If $q = 0$, summing~\eqref{eq:b1-block}, \eqref{eq:br-block}, and~\eqref{eq:mid-uncharged} gives
+\[
+	\lambda_n(\mathcal{F}) \le \frac{b_1}{n} + \sum_{j=2}^{r-1} \frac{b_j - a_j}{n} + \frac{n - a_r}{n} \le \frac{b_1 + (a_r - b_1) + (n - a_r)}{n} = 1 < 1 + \binom{n}{2}^{-1},
+\]
+because $b_j \le a_{j+1}$ implies $\sum_{j=2}^{r-1} (b_j - a_j) \le a_r - b_1$.
+
+If $q \ge 1$, keep the contribution $\lambda_n(\mathcal{A}_{j_1}) \le \binom{n}{2}^{-1}$ of the first singleton uncharged. For each $i \in \{2, \dots, q\}$, consider the immediately preceding block $\mathcal{A}_{j_i - 1}$ (note $j_i - 1 \ge j_1 \ge 2$, so it is a middle block):
+\begin{enumerate}
+	\item If $\mathcal{A}_{j_i - 1} = \{X'\}$ is a singleton (so $j_i - 1 = j_{i-1}$), then $X' \subsetneq X_{j_i}$ gives the rank gap $a_{j_i} - b_{j_i - 1} = |X_{j_i}| - |X'| \ge 1$. Charge $\lambda_n(\mathcal{A}_{j_i}) \le \binom{n}{2}^{-1}$ to the unused gap term $(a_{j_i} - b_{j_i - 1})/n \ge 1/n \ge \binom{n}{2}^{-1}$ (strict for all $n \ge 4$).
+	\item If $\mathcal{A}_{j_i - 1}$ is a multi-set block, then $j_1 < j_i - 1 < j_i < r$. Thus $2 \le |X_{j_1}| \le a_{j_i - 1}$ and $b_{j_i - 1} \le |X_{j_i}| \le n - 2$. Charge $\lambda_n(\mathcal{A}_{j_i}) \le \binom{n}{2}^{-1}$ to block $\mathcal{A}_{j_i - 1}$ using~\eqref{eq:mid-charged}.
+\end{enumerate}
+All targets (gaps between consecutive singletons and multi-set blocks preceding a singleton) are pairwise disjoint, because each index $j_i$ maps injectively to $j_i - 1$. Summing all bounds yields
+\[
+	\lambda_n(\mathcal{F}) \le \frac{b_1}{n} + \binom{n}{2}^{-1} + \frac{a_r - b_1}{n} + \frac{n - a_r}{n} = 1 + \binom{n}{2}^{-1}.
+\]
+In the Lean 4 formalization, this charging argument is encoded as a single structural induction (\code{middle\_charge\_induction}) with a one-step lookahead credit \code{headSingCredit}.
+
+\emph{Attainment.} For $\mathcal{F}_n^*$ in~\eqref{eq:extremal}, every set has size $1$, $2$, or $n - 1$, all sets are distinct (since $n - 1 \ge 3 > 2$), every set in $\{\{0\},\{1\},\{0,1\}\}$ is a proper subset of every coatom $[n]\setminus\{j\}$ ($j \ge 2$), the coatoms form an antichain, and $\{\{0\},\{1\},\{0,1\}\}$ contains no forbidden triple (the only strict inclusions are $\{0\} \subsetneq \{0,1\}$ and $\{1\} \subsetneq \{0,1\}$, and the third set is contained in $\{0,1\}$). Its Lubell weight is
+\[
+	\lambda_n(\mathcal{F}_n^*) = \frac{2}{n} + \frac{1}{\binom{n}{2}} + \frac{n - 2}{n} = 1 + \binom{n}{2}^{-1}. \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:unique}]
+Suppose a legal family $\mathcal{F}$ achieves equality in~\eqref{eq:strong-bound}. Since $r \le 1$ gives $\lambda_n(\mathcal{F}) \le 1$ and $r = 2$ gives $\lambda_n(\mathcal{F}) \le \frac{b_1}{n} + \frac{n-a_2}{n} \le 1$, we must have $r \ge 3$. Both~\eqref{eq:mid-uncharged} and~\eqref{eq:mid-charged} are strict, so no multi-set middle block can occur. For every $n \ge 4$, $1/n > \binom{n}{2}^{-1}$ strictly (since $n(n-1) > 2n$ iff $n \ge 4$), so $q \ge 2$ would also yield strict inequality at the gap preceding $\mathcal{A}_{j_2}$. Hence $r = 3$ and $\mathcal{A}_2 = \{X\}$ is a single set with $2 \le |X| \le n - 2$.
+
+Equality in $\binom{n}{|X|} \ge \binom{n}{2}$ forces $|X| \in \{2, n - 2\}$ (for $3 \le k \le n - 3$, Pascal's identity gives $\binom{n}{k} = \binom{n-1}{k-1} + \binom{n-1}{k} > \binom{n-1}{1} + \binom{n-1}{2} = \binom{n}{2}$ strictly because $\binom{n-1}{k-1} \ge \binom{n-1}{2} > \binom{n-1}{1}$ when $n - 1 \ge 5$). Equality in the telescoping sum forces $b_1 = |X| = a_3$, so $U_1 = X = I_3$. If $|X| = 2$, then $b_1 = 2 < n$, so strictness in Lemma~\ref{lem:b1} for $k \ge 2$ forces every member of $\mathcal{A}_1$ to have size $1$; equality in~\eqref{eq:b1-block} then forces $\mathcal{A}_1 = \binom{X}{1}$. Dually, $[n] \setminus \mathcal{A}_3$ lies in $[n] \setminus X$ of size $n - 2 < n$, so strictness in Lemma~\ref{lem:b1} forces $\mathcal{A}_3 = \{[n] \setminus \{j\} : j \notin X\}$. Relabeling $X = \{0, 1\}$ yields $\mathcal{F}_n^*$. If $|X| = n - 2$, applying the preceding argument to $\overline{\mathcal{F}}$ gives $\overline{\mathcal{F}} \cong \mathcal{F}_n^*$, hence $\mathcal{F} \cong \overline{\mathcal{F}_n^*}$. For $n = 4$, $|X| = 2 = n - 2$ and $\overline{\mathcal{F}_4^*} \cong \mathcal{F}_4^*$; for $n \ge 5$, $\mathcal{F}_n^*$ has two sets of size $1$ and $n-2$ of size $n-1$, whereas $\overline{\mathcal{F}_n^*}$ reverses these counts.
+\end{proof}
+
+\section{Formal verification in Lean 4 and independent checks}\label{sec:verify}
+
+The file \code{StrongLubell.lean} (2{,}166 lines, SHA-256 prefix \code{44071cc7fd6f}) provides a completely self-contained Lean 4 (\code{v4.37.1}) proof requiring zero Mathlib imports. It defines \code{fact}, \code{choose}, permutation enumeration \code{allPerms}, finite-set lists \code{SetN}, \code{isLegal}, \code{lubellSum}, and \code{extremalFamily}, and compiles with exit code $0$, zero errors, zero warnings, and zero \code{sorry} tokens. Table~\ref{tab:axioms} summarizes the five exported headline theorems and their exact kernel axiom footprints reported by \code{\#print axioms}.
+
+\begin{table}[htbp]
+\centering
+\caption{Exported headline theorems verified in \code{StrongLubell.lean} (Lean 4.37.1, zero Mathlib, exit code 0, zero warnings, zero \code{sorry}).}
+\label{tab:axioms}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Theorem identifier & Mathematical statement & Kernel axioms \\
+\midrule
+\code{strong\_lubell\_upper} & $n\ge 4$, legal $\mathcal{F} \Rightarrow \binom{n}{2}\lambda_n^{\mathrm{num}}(\mathcal{F}) \le (\binom{n}{2}+1)n!$ & std-3 \\
+\code{extremal\_isLegal} & $n\ge 4 \Rightarrow \mathcal{F}_n^*$ is legal & std-3 \\
+\code{extremal\_lubell} & $n\ge 4 \Rightarrow \binom{n}{2}\lambda_n^{\mathrm{num}}(\mathcal{F}_n^*) = (\binom{n}{2}+1)n!$ & std-3 \\
+\code{strong\_lubell\_exact} & Combined upper bound and attainment & std-3 \\
+\code{weak\_lubell\_of\_strong} & $n\ge 4$, legal $\mathcal{F} \Rightarrow (n+2)\lambda_n^{\mathrm{num}}(\mathcal{F}) \le (n+3)n!$ & std-3 \\
+\bottomrule
+\end{tabular}
+\par\medskip
+\footnotesize{Here $\lambda_n^{\mathrm{num}}(\mathcal{F}) = \sum_{X\in\mathcal{F}} |X|!(n-|X|)!$ and std-3 denotes \code{[propext, Classical.choice, Quot.sound]}.}
+\end{table}
+
+As an independent computational cross-check, \code{verify\_strong\_lubell.py} verifies with exact integer and rational arithmetic (\code{fractions.Fraction}, zero floating-point rounding):
+\begin{itemize}
+	\item Lemma~\ref{lem:b1}: $4{,}950$ pairs/triples for $4 \le n \le 30$ (all hold);
+	\item Lemma~\ref{lem:b2}: $27{,}405$ quadruples for $4 \le n \le 30$ (all strictly hold; minimum relative slack $9/145$);
+	\item Lemma~\ref{lem:b3}: $3{,}248$ pairs $(s, m)$ with $2 \le s < 60$ and $4 \le m < 60$ (all hold);
+	\item Direct legality of $\mathcal{F}_n^*$ for $n = 4$ to $8$ and exact Lubell value $1 + \binom{n}{2}^{-1}$ for $n = 4$ to $10$;
+	\item Exact rational weak-order dynamic program over all block-interval signatures $(a_j, b_j)$ for $n = 4$ to $20$ (Table~\ref{tab:dp}).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact weak-order DP optimum vs.\ the weak bound $1 + 1/(n+2)$ of~\cite{si2026} for selected $n$ (full $n=4$ to $20$ table in \code{verify\_strong\_lubell\_results.json}, SHA-256 prefix \code{7aeb3baf8476}).}
+\label{tab:dp}
+\small
+\begin{tabular}{@{}rccccr@{}}
+\toprule
+$n$ & Exact max & Float & Weak bound & Excess ratio & Optimal sigs \\
+\midrule
+4  & $7/6$     & $1.166667$ & $1.166667$ & $1.00\times$ & 1 \\
+5  & $11/10$   & $1.100000$ & $1.142857$ & $1.43\times$ & 2 \\
+6  & $16/15$   & $1.066667$ & $1.125000$ & $1.88\times$ & 2 \\
+8  & $29/28$   & $1.035714$ & $1.100000$ & $2.80\times$ & 2 \\
+10 & $46/45$   & $1.022222$ & $1.083333$ & $3.75\times$ & 2 \\
+12 & $67/66$   & $1.015152$ & $1.071429$ & $4.71\times$ & 2 \\
+16 & $121/120$ & $1.008333$ & $1.055556$ & $6.67\times$ & 2 \\
+20 & $191/190$ & $1.005263$ & $1.045455$ & $8.64\times$ & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For every $n \in \{5, \dots, 20\}$, the dynamic program finds exactly two optimal interval signatures, namely $([0,2], [2,2], [2,n])$ and $([0,n-2], [n-2,n-2], [n-2,n])$, matching Theorem~\ref{thm:unique}; for $n = 4$, both coincide as $([0,2], [2,2], [2,4])$.
+
+\section{Limitations and data availability}\label{sec:limits}
+
+The complete Lean 4 proof of Theorem~\ref{thm:main} and the weak-bound corollary are machine-verified over pure \code{Nat}/\code{List} representations of finite sets; translating the theorem to Mathlib's \code{Finset (Finset (Fin n))} and rational sum formulation of~\cite{fc12705} is straightforward bookkeeping and is not bundled here because \code{StrongLubell.lean} intentionally avoids Mathlib for minimal trusted-code footprint and fast standalone checking. Theorem~\ref{thm:unique} (uniqueness of extremizers) is proved in prose in Section~\ref{sec:proof} and corroborated by the exact rational dynamic program for $n = 4$ to $20$, but is not yet formalized in Lean 4. The main theorem improves the Lubell excess over~\cite{si2026} by $\Theta(n)$; it does not change the $k$-color poset Ramsey number $R_k((A\subsetneq B)\parallel C) = k + 2$, which~\cite{si2026} already settled exactly. The bundled script \code{verify\_strong\_lubell.py} runs with Python's standard library alone (the optional \code{scipy} integer-linear-program branch was skipped in the standard-library environment and recorded honestly as \code{"has\_scipy": false} in \code{verify\_strong\_lubell\_results.json}). No external pull request, arXiv submission, or repository publication has been sent. The companion archive bundles the Lean proof, the Python checker, its JSON output, and \code{SHA256SUMS.txt}.
+
+\begin{thebibliography}{9}
+
+\bibitem{axenovich2017}
+M.~Axenovich and S.~Walzer,
+\emph{Boolean lattices: Ramsey properties and embeddings},
+Order \textbf{34} (2017), 287 to 298.
+
+\bibitem{bey2005}
+C.~Bey,
+\emph{Polynomial LYM inequalities},
+Combinatorica \textbf{25} (2005), 19 to 38.
+
+\bibitem{bollobas1965}
+B.~Bollob\'as,
+\emph{On generalized graphs},
+Acta Math.\ Acad.\ Sci.\ Hungar.\ \textbf{16} (1965), 447 to 452.
+
+\bibitem{fc12705}
+Formal Conjectures Contributors (MelQiao),
+\emph{Pull Request 12705: formalize the sharp Lubell bound for a forbidden triple},
+\code{google-deepmind/\allowbreak formal-conjectures} (2026).
+
+\bibitem{lubell1966}
+D.~Lubell,
+\emph{A short proof of Sperner's lemma},
+J.\ Combin.\ Theory \textbf{1} (1966), 299.
+
+\bibitem{meshalkin1963}
+L.~D.~Meshalkin,
+\emph{Generalization of Sperner's theorem on the number of subsets of a finite set},
+Theory Probab.\ Appl.\ \textbf{8} (1963), 203 to 204.
+
+\bibitem{si2026}
+Y.~Si,
+\emph{Lubell bounds and the poset Ramsey number of $(A\subsetneq B)\parallel C$},
+preprint arXiv:2612.37543v1 (2026).
+
+\bibitem{yamamoto1954}
+K.~Yamamoto,
+\emph{Logarithmic order of free distributive lattice},
+J.\ Math.\ Soc.\ Japan \textbf{6} (1954), 343 to 353.
+
+\end{thebibliography}
+
+\end{document}

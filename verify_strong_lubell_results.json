@@ -1,0 +1,786 @@
+{
+  "has_scipy": false,
+  "lemmas": {
+    "lemma1_cases": 4950,
+    "lemma2_cases": 27405,
+    "lemma3_cases": 3248,
+    "lemma2_min_rel_slack": "9/145"
+  },
+  "extremal": [
+    {
+      "n": 4,
+      "size": 5,
+      "legal_checked": true,
+      "lubell_exact": "7/6"
+    },
+    {
+      "n": 5,
+      "size": 6,
+      "legal_checked": true,
+      "lubell_exact": "11/10"
+    },
+    {
+      "n": 6,
+      "size": 7,
+      "legal_checked": true,
+      "lubell_exact": "16/15"
+    },
+    {
+      "n": 7,
+      "size": 8,
+      "legal_checked": true,
+      "lubell_exact": "22/21"
+    },
+    {
+      "n": 8,
+      "size": 9,
+      "legal_checked": true,
+      "lubell_exact": "29/28"
+    },
+    {
+      "n": 9,
+      "size": 10,
+      "legal_checked": null,
+      "lubell_exact": "37/36"
+    },
+    {
+      "n": 10,
+      "size": 11,
+      "legal_checked": null,
+      "lubell_exact": "46/45"
+    }
+  ],
+  "dp": [
+    {
+      "n": 4,
+      "opt_exact": "7/6",
+      "target_exact": "7/6",
+      "weak_bound_float": 1.16666667,
+      "exact_float": 1.16666667,
+      "num_opt_interval_sigs": 1,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            4,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 5,
+      "opt_exact": "11/10",
+      "target_exact": "11/10",
+      "weak_bound_float": 1.14285714,
+      "exact_float": 1.1,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            5,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            3,
+            "M"
+          ],
+          [
+            3,
+            3,
+            "S"
+          ],
+          [
+            3,
+            5,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 6,
+      "opt_exact": "16/15",
+      "target_exact": "16/15",
+      "weak_bound_float": 1.125,
+      "exact_float": 1.06666667,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            6,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            4,
+            "M"
+          ],
+          [
+            4,
+            4,
+            "S"
+          ],
+          [
+            4,
+            6,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 7,
+      "opt_exact": "22/21",
+      "target_exact": "22/21",
+      "weak_bound_float": 1.11111111,
+      "exact_float": 1.04761905,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            7,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            5,
+            "M"
+          ],
+          [
+            5,
+            5,
+            "S"
+          ],
+          [
+            5,
+            7,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 8,
+      "opt_exact": "29/28",
+      "target_exact": "29/28",
+      "weak_bound_float": 1.1,
+      "exact_float": 1.03571429,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            8,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            6,
+            "M"
+          ],
+          [
+            6,
+            6,
+            "S"
+          ],
+          [
+            6,
+            8,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 9,
+      "opt_exact": "37/36",
+      "target_exact": "37/36",
+      "weak_bound_float": 1.09090909,
+      "exact_float": 1.02777778,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            9,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            7,
+            "M"
+          ],
+          [
+            7,
+            7,
+            "S"
+          ],
+          [
+            7,
+            9,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 10,
+      "opt_exact": "46/45",
+      "target_exact": "46/45",
+      "weak_bound_float": 1.08333333,
+      "exact_float": 1.02222222,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            10,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            8,
+            "M"
+          ],
+          [
+            8,
+            8,
+            "S"
+          ],
+          [
+            8,
+            10,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 11,
+      "opt_exact": "56/55",
+      "target_exact": "56/55",
+      "weak_bound_float": 1.07692308,
+      "exact_float": 1.01818182,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            11,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            9,
+            "M"
+          ],
+          [
+            9,
+            9,
+            "S"
+          ],
+          [
+            9,
+            11,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 12,
+      "opt_exact": "67/66",
+      "target_exact": "67/66",
+      "weak_bound_float": 1.07142857,
+      "exact_float": 1.01515152,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            12,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            10,
+            "M"
+          ],
+          [
+            10,
+            10,
+            "S"
+          ],
+          [
+            10,
+            12,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 13,
+      "opt_exact": "79/78",
+      "target_exact": "79/78",
+      "weak_bound_float": 1.06666667,
+      "exact_float": 1.01282051,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            13,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            11,
+            "M"
+          ],
+          [
+            11,
+            11,
+            "S"
+          ],
+          [
+            11,
+            13,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 14,
+      "opt_exact": "92/91",
+      "target_exact": "92/91",
+      "weak_bound_float": 1.0625,
+      "exact_float": 1.01098901,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            14,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            12,
+            "M"
+          ],
+          [
+            12,
+            12,
+            "S"
+          ],
+          [
+            12,
+            14,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 15,
+      "opt_exact": "106/105",
+      "target_exact": "106/105",
+      "weak_bound_float": 1.05882353,
+      "exact_float": 1.00952381,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            15,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            13,
+            "M"
+          ],
+          [
+            13,
+            13,
+            "S"
+          ],
+          [
+            13,
+            15,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 16,
+      "opt_exact": "121/120",
+      "target_exact": "121/120",
+      "weak_bound_float": 1.05555556,
+      "exact_float": 1.00833333,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            16,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            14,
+            "M"
+          ],
+          [
+            14,
+            14,
+            "S"
+          ],
+          [
+            14,
+            16,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 17,
+      "opt_exact": "137/136",
+      "target_exact": "137/136",
+      "weak_bound_float": 1.05263158,
+      "exact_float": 1.00735294,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            17,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            15,
+            "M"
+          ],
+          [
+            15,
+            15,
+            "S"
+          ],
+          [
+            15,
+            17,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 18,
+      "opt_exact": "154/153",
+      "target_exact": "154/153",
+      "weak_bound_float": 1.05,
+      "exact_float": 1.00653595,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            18,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            16,
+            "M"
+          ],
+          [
+            16,
+            16,
+            "S"
+          ],
+          [
+            16,
+            18,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 19,
+      "opt_exact": "172/171",
+      "target_exact": "172/171",
+      "weak_bound_float": 1.04761905,
+      "exact_float": 1.00584795,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            19,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            17,
+            "M"
+          ],
+          [
+            17,
+            17,
+            "S"
+          ],
+          [
+            17,
+            19,
+            "M"
+          ]
+        ]
+      ]
+    },
+    {
+      "n": 20,
+      "opt_exact": "191/190",
+      "target_exact": "191/190",
+      "weak_bound_float": 1.04545455,
+      "exact_float": 1.00526316,
+      "num_opt_interval_sigs": 2,
+      "opt_sigs_sample": [
+        [
+          [
+            0,
+            2,
+            "M"
+          ],
+          [
+            2,
+            2,
+            "S"
+          ],
+          [
+            2,
+            20,
+            "M"
+          ]
+        ],
+        [
+          [
+            0,
+            18,
+            "M"
+          ],
+          [
+            18,
+            18,
+            "S"
+          ],
+          [
+            18,
+            20,
+            "M"
+          ]
+        ]
+      ]
+    }
+  ]
+}
